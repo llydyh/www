@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>作业批改台</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="problem-rail" aria-label="题号导航">
+        <div class="brand">
+          <span class="brand-mark">✓</span>
+          <div>
+            <h1>作业批改台</h1>
+            <p>实数混合运算 · 50题</p>
+          </div>
+        </div>
+
+        <label class="search-box">
+          <span>搜索</span>
+          <input id="searchInput" type="search" placeholder="题号、答案或关键词" />
+        </label>
+
+        <div class="filter-bar" aria-label="判题筛选">
+          <button class="filter is-active" type="button" data-filter="all">全部</button>
+          <button class="filter" type="button" data-filter="correct">正确</button>
+          <button class="filter" type="button" data-filter="partial">订正</button>
+          <button class="filter" type="button" data-filter="wrong">错误</button>
+        </div>
+
+        <div id="numberGrid" class="number-grid"></div>
+      </aside>
+
+      <section class="workspace" aria-label="题目列表">
+        <header class="toolbar">
+          <div>
+            <p class="eyebrow">Answer Review</p>
+            <h2>最终答案与解题过程</h2>
+          </div>
+          <div class="summary" id="summary"></div>
+        </header>
+
+        <div id="problemList" class="problem-list"></div>
+      </section>
+    </main>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
