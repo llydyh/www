@@ -105,6 +105,40 @@ h1 {
   box-shadow: 0 0 0 3px rgba(35, 100, 170, 0.15);
 }
 
+.student-panel {
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.student-name {
+  margin-bottom: 10px;
+}
+
+.student-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.student-actions button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--accent-strong);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.student-actions button:first-child {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+}
+
 .filter-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -209,6 +243,10 @@ h2 {
   background: var(--panel);
   box-shadow: var(--shadow);
   overflow: hidden;
+}
+
+.problem-card.is-current {
+  border-color: rgba(35, 100, 170, 0.42);
 }
 
 .problem-head {

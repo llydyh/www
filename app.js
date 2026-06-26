@@ -1,14 +1,73 @@
-const problems = window.HOMEWORK_PROBLEMS.map((item) => ({ ...item }));
+const STORAGE_KEY = "homework-checker-students-v1";
+const DEFAULT_STUDENT = "未命名学生";
+const problems = window.HOMEWORK_PROBLEMS.map((item) => ({
+  ...item,
+  expanded: false,
+  status: "ungraded",
+}));
 
 const listEl = document.querySelector("#problemList");
 const gridEl = document.querySelector("#numberGrid");
 const searchInput = document.querySelector("#searchInput");
 const summaryEl = document.querySelector("#summary");
+const studentNameInput = document.querySelector("#studentNameInput");
+const studentListEl = document.querySelector("#studentList");
+const saveStudentBtn = document.querySelector("#saveStudentBtn");
+const exportStudentBtn = document.querySelector("#exportStudentBtn");
 const filterButtons = [...document.querySelectorAll(".filter")];
 
 let activeId = problems[0]?.id ?? null;
 let activeFilter = "all";
 let query = "";
+let records = loadRecords();
+let currentStudent = records.lastStudent || DEFAULT_STUDENT;
+
+function loadRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return {
+      lastStudent: saved.lastStudent || DEFAULT_STUDENT,
+      students: saved.students || {},
+    };
+  } catch {
+    return { lastStudent: DEFAULT_STUDENT, students: {} };
+  }
+}
+
+function saveRecords() {
+  records.lastStudent = currentStudent;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+function ensureStudent(name) {
+  const cleanName = name.trim() || DEFAULT_STUDENT;
+  if (!records.students[cleanName]) {
+    records.students[cleanName] = {
+      updatedAt: new Date().toISOString(),
+      answers: {},
+    };
+  }
+  currentStudent = cleanName;
+  applyStudentRecord();
+  saveRecords();
+  render();
+}
+
+function applyStudentRecord() {
+  const student = records.students[currentStudent] || { answers: {} };
+  problems.forEach((problem) => {
+    problem.status = student.answers?.[problem.id] || "ungraded";
+  });
+}
+
+function updateStudentProblem(id, status) {
+  if (!records.students[currentStudent]) {
+    records.students[currentStudent] = { updatedAt: new Date().toISOString(), answers: {} };
+  }
+  records.students[currentStudent].answers[id] = status;
+  records.students[currentStudent].updatedAt = new Date().toISOString();
+  saveRecords();
+}
 
 function escapeHtml(value) {
   return String(value)
@@ -45,6 +104,12 @@ function statusText(status) {
   }[status];
 }
 
+function renderStudentList() {
+  const names = Object.keys(records.students).sort((a, b) => a.localeCompare(b, "zh-CN"));
+  studentListEl.innerHTML = names.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+  studentNameInput.value = currentStudent;
+}
+
 function renderSummary(visibleProblems) {
   const counts = problems.reduce(
     (acc, item) => {
@@ -55,9 +120,11 @@ function renderSummary(visibleProblems) {
   );
 
   summaryEl.innerHTML = `
-    <strong>${visibleProblems.length}</strong> / ${problems.length} 题
+    <strong>${escapeHtml(currentStudent)}</strong>
     <br />
-    正确 ${counts.correct} · 订正 ${counts.partial} · 错误 ${counts.wrong}
+    显示 ${visibleProblems.length} / ${problems.length} 题
+    <br />
+    正确 ${counts.correct} · 订正 ${counts.partial} · 错误 ${counts.wrong} · 未判 ${counts.ungraded}
   `;
 }
 
@@ -83,8 +150,9 @@ function renderNumberGrid(visibleProblems) {
 }
 
 function renderProblem(problem) {
-  const openClass = problem.id === activeId || problem.expanded ? "is-open" : "";
-  const detailLabel = openClass ? "收起" : "展开";
+  const openClass = problem.expanded ? "is-open" : "";
+  const detailLabel = problem.expanded ? "收起" : "展开";
+  const activeClass = problem.id === activeId ? "is-current" : "";
   const analysis = problem.analysis.length
     ? problem.analysis.map((line) => `<p>${escapeHtml(line)}</p>`).join("")
     : "<p>暂无分析。</p>";
@@ -96,11 +164,11 @@ function renderProblem(problem) {
     : "";
 
   return `
-    <article class="problem-card ${openClass}" id="problem-${problem.id}">
+    <article class="problem-card ${openClass} ${activeClass}" id="problem-${problem.id}">
       <button class="problem-head" type="button" data-toggle="${problem.id}">
-          <span class="problem-no">${problem.id}</span>
-          <span>
-            <span class="meta">第${problem.id}题 · ${statusText(problem.status)}</span>
+        <span class="problem-no">${problem.id}</span>
+        <span>
+          <span class="meta">第${problem.id}题 · ${statusText(problem.status)}</span>
           <span class="question">${escapeHtml(problem.question)}</span>
           <span class="answer">最终答案：${escapeHtml(problem.answer)}</span>
         </span>
@@ -143,6 +211,7 @@ function render() {
     activeId = visibleProblems[0].id;
   }
 
+  renderStudentList();
   renderSummary(visibleProblems);
   renderNumberGrid(visibleProblems);
   listEl.innerHTML = visibleProblems.length
@@ -157,6 +226,29 @@ function scrollToProblem(id) {
   }
 }
 
+function exportCurrentStudent() {
+  const counts = problems.reduce(
+    (acc, item) => {
+      acc[item.status] += 1;
+      return acc;
+    },
+    { ungraded: 0, correct: 0, partial: 0, wrong: 0 }
+  );
+  const wrongIds = problems.filter((item) => item.status === "wrong").map((item) => item.id);
+  const partialIds = problems.filter((item) => item.status === "partial").map((item) => item.id);
+  const text = [
+    `学生：${currentStudent}`,
+    `正确：${counts.correct}，订正：${counts.partial}，错误：${counts.wrong}，未判：${counts.ungraded}`,
+    `需要订正：${[...wrongIds, ...partialIds].join("、") || "无"}`,
+  ].join("\n");
+
+  navigator.clipboard?.writeText(text);
+  exportStudentBtn.textContent = "已复制";
+  setTimeout(() => {
+    exportStudentBtn.textContent = "复制记录";
+  }, 1200);
+}
+
 gridEl.addEventListener("click", (event) => {
   const button = event.target.closest("[data-id]");
   if (!button) return;
@@ -168,25 +260,26 @@ gridEl.addEventListener("click", (event) => {
 });
 
 listEl.addEventListener("click", (event) => {
-  const toggle = event.target.closest("[data-toggle]");
   const mark = event.target.closest("[data-mark]");
-
-  if (toggle) {
-    activeId = Number(toggle.dataset.toggle);
-    const problem = problems.find((item) => item.id === activeId);
-    if (problem) problem.expanded = !problem.expanded;
-    render();
-    return;
-  }
-
   if (mark) {
+    event.stopPropagation();
     const problem = problems.find((item) => item.id === Number(mark.dataset.mark));
     if (problem) {
       problem.status = mark.dataset.status;
       problem.expanded = true;
       activeId = problem.id;
+      updateStudentProblem(problem.id, problem.status);
       render();
     }
+    return;
+  }
+
+  const toggle = event.target.closest("[data-toggle]");
+  if (toggle) {
+    activeId = Number(toggle.dataset.toggle);
+    const problem = problems.find((item) => item.id === activeId);
+    if (problem) problem.expanded = !problem.expanded;
+    render();
   }
 });
 
@@ -194,6 +287,16 @@ searchInput.addEventListener("input", (event) => {
   query = event.target.value.trim();
   render();
 });
+
+saveStudentBtn.addEventListener("click", () => ensureStudent(studentNameInput.value));
+
+studentNameInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    ensureStudent(studentNameInput.value);
+  }
+});
+
+exportStudentBtn.addEventListener("click", exportCurrentStudent);
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -203,4 +306,4 @@ filterButtons.forEach((button) => {
   });
 });
 
-render();
+ensureStudent(currentStudent);

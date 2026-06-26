@@ -17,6 +17,18 @@
           </div>
         </div>
 
+        <section class="student-panel" aria-label="学生记录">
+          <label class="search-box student-name">
+            <span>学生姓名</span>
+            <input id="studentNameInput" list="studentList" type="text" placeholder="输入或选择学生" autocomplete="off" />
+            <datalist id="studentList"></datalist>
+          </label>
+          <div class="student-actions">
+            <button id="saveStudentBtn" type="button">保存/切换</button>
+            <button id="exportStudentBtn" type="button">复制记录</button>
+          </div>
+        </section>
+
         <label class="search-box">
           <span>搜索</span>
           <input id="searchInput" type="search" placeholder="题号、答案或关键词" />
