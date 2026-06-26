@@ -20,12 +20,19 @@
         <section class="student-panel" aria-label="学生记录">
           <label class="search-box student-name">
             <span>学生姓名</span>
-            <input id="studentNameInput" list="studentList" type="text" placeholder="输入或选择学生" autocomplete="off" />
-            <datalist id="studentList"></datalist>
+            <input id="studentNameInput" type="text" placeholder="输入新学生姓名" autocomplete="off" />
           </label>
           <div class="student-actions">
-            <button id="saveStudentBtn" type="button">保存/切换</button>
+            <button id="saveStudentBtn" type="button">保存新学生</button>
             <button id="exportStudentBtn" type="button">复制记录</button>
+          </div>
+          <label class="search-box student-name">
+            <span>已有记录</span>
+            <select id="studentSelect"></select>
+          </label>
+          <div class="student-actions">
+            <button id="switchStudentBtn" type="button">切换学生</button>
+            <button id="clearRecordsBtn" class="danger-action" type="button">清空记录</button>
           </div>
         </section>
 

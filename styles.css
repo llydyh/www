@@ -25,7 +25,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -90,7 +91,8 @@ h1 {
   font-weight: 700;
 }
 
-.search-box input {
+.search-box input,
+.search-box select {
   width: 100%;
   height: 42px;
   border: 1px solid var(--line);
@@ -100,7 +102,8 @@ h1 {
   outline: none;
 }
 
-.search-box input:focus {
+.search-box input:focus,
+.search-box select:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(35, 100, 170, 0.15);
 }
@@ -137,6 +140,12 @@ h1 {
   border-color: var(--accent);
   color: #fff;
   background: var(--accent);
+}
+
+.student-actions .danger-action {
+  border-color: rgba(179, 49, 49, 0.45);
+  color: var(--red);
+  background: #fff;
 }
 
 .filter-bar {

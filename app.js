@@ -11,9 +11,11 @@ const gridEl = document.querySelector("#numberGrid");
 const searchInput = document.querySelector("#searchInput");
 const summaryEl = document.querySelector("#summary");
 const studentNameInput = document.querySelector("#studentNameInput");
-const studentListEl = document.querySelector("#studentList");
+const studentSelect = document.querySelector("#studentSelect");
 const saveStudentBtn = document.querySelector("#saveStudentBtn");
+const switchStudentBtn = document.querySelector("#switchStudentBtn");
 const exportStudentBtn = document.querySelector("#exportStudentBtn");
+const clearRecordsBtn = document.querySelector("#clearRecordsBtn");
 const filterButtons = [...document.querySelectorAll(".filter")];
 
 let activeId = problems[0]?.id ?? null;
@@ -51,6 +53,28 @@ function ensureStudent(name) {
   applyStudentRecord();
   saveRecords();
   render();
+}
+
+function switchStudent(name) {
+  const cleanName = name.trim() || DEFAULT_STUDENT;
+  if (!records.students[cleanName]) return;
+  currentStudent = cleanName;
+  applyStudentRecord();
+  saveRecords();
+  render();
+}
+
+function clearAllRecords() {
+  const confirmed = window.confirm("确定清空所有学生的保存记录吗？这个操作不能撤销。");
+  if (!confirmed) return;
+  localStorage.removeItem(STORAGE_KEY);
+  records = { lastStudent: DEFAULT_STUDENT, students: {} };
+  currentStudent = DEFAULT_STUDENT;
+  problems.forEach((problem) => {
+    problem.status = "ungraded";
+    problem.expanded = false;
+  });
+  ensureStudent(DEFAULT_STUDENT);
 }
 
 function applyStudentRecord() {
@@ -104,10 +128,12 @@ function statusText(status) {
   }[status];
 }
 
-function renderStudentList() {
+function renderStudentControls() {
   const names = Object.keys(records.students).sort((a, b) => a.localeCompare(b, "zh-CN"));
-  studentListEl.innerHTML = names.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
-  studentNameInput.value = currentStudent;
+  studentSelect.innerHTML = names
+    .map((name) => `<option value="${escapeHtml(name)}" ${name === currentStudent ? "selected" : ""}>${escapeHtml(name)}</option>`)
+    .join("");
+  studentNameInput.value = "";
 }
 
 function renderSummary(visibleProblems) {
@@ -211,7 +237,7 @@ function render() {
     activeId = visibleProblems[0].id;
   }
 
-  renderStudentList();
+  renderStudentControls();
   renderSummary(visibleProblems);
   renderNumberGrid(visibleProblems);
   listEl.innerHTML = visibleProblems.length
@@ -289,6 +315,7 @@ searchInput.addEventListener("input", (event) => {
 });
 
 saveStudentBtn.addEventListener("click", () => ensureStudent(studentNameInput.value));
+switchStudentBtn.addEventListener("click", () => switchStudent(studentSelect.value));
 
 studentNameInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -296,7 +323,14 @@ studentNameInput.addEventListener("keydown", (event) => {
   }
 });
 
+studentSelect.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    switchStudent(studentSelect.value);
+  }
+});
+
 exportStudentBtn.addEventListener("click", exportCurrentStudent);
+clearRecordsBtn.addEventListener("click", clearAllRecords);
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
